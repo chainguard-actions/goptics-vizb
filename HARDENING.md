@@ -4,7 +4,7 @@
 
 > This file was generated automatically by the hardening agent.
 
-**Policy SHA:** `d636be7e43ef829af6e853da6b3c7566db9f72fe`
+**Policy SHA:** `374911c4be584df24e6da57af2d990570ef0f859`
 
 **Test Policy SHA:** `843adf9e4b8f85d0c08b27b9d0b09dd094b54702`
 
@@ -16,36 +16,42 @@ Action **goptics--vizb/v0.22.0** was hardened automatically. 3 finding(s) were i
 
 ### unpinned-uses (severity: high)
 
-action.yml references actions/cache@v6 using a mutable version tag instead of a pinned 40-character commit SHA. This exposes the action to supply-chain attacks if the tag is moved or the upstream repository is compromised.
+action.yml composite step uses a mutable tag instead of a full 40-char commit SHA: `uses: actions/cache@v6`.
 
 Locations:
 
-- `action.yml:161`
+- `action.yml:143`
 
-### unpinned-uses (severity: high)
+### github-env-injection (severity: high)
 
-.github/actions/setup-embed-ui/action.yml references actions/cache@v6 using a mutable version tag instead of a pinned 40-character commit SHA.
-
-Locations:
-
-- `.github/actions/setup-embed-ui/action.yml:8`
-
-### unpinned-uses (severity: high)
-
-.github/actions/setup-js/action.yml references pnpm/action-setup@v6 and actions/setup-node@v6 using mutable version tags instead of pinned 40-character commit SHAs. Both are supply-chain risks.
+The 'Add vizb to PATH' step writes the inherited process env var $HOME, which the calling workflow can override, to $GITHUB_PATH without first running `printf '%s' ... | tr -d '\n\r'`: `echo "$HOME/.local/bin" >> "$GITHUB_PATH"`. Composite actions inherit env from the calling workflow, so the value should have newlines stripped before the write.
 
 Locations:
 
-- `.github/actions/setup-js/action.yml:13`
-- `.github/actions/setup-js/action.yml:16`
+- `action.yml:160`
+
+### github-env-injection (severity: high)
+
+action/resolve.sh, run by the 'Resolve vizb version' step (action.yml line 138), writes TAG to $GITHUB_OUTPUT without stripping newlines: `echo "tag=$TAG" >> "$GITHUB_OUTPUT"`. When the ref does not match ^v[0-9]+$, TAG is taken straight from the inherited GITHUB_ACTION_REF env var (github.action_ref), so the write needs `printf '%s' "$TAG" | tr -d '\n\r'` first.
+
+Locations:
+
+- `action/resolve.sh:19`
+- `action.yml:138`
 
 ## Iteration Notes
 
 ### Iteration 1
 
-**Fixes applied:** unpinned-uses
+**Fixes applied:** unpinned-uses, github-env-injection
 
 **Notes:**
 
-Pinned all four unpinned action references to full 40-character commit SHAs: (1) actions/cache@v6 → @55cc8345863c7cc4c66a329aec7e433d2d1c52a9 in action.yml; (2) actions/cache@v6 → @55cc8345863c7cc4c66a329aec7e433d2d1c52a9 in .github/actions/setup-embed-ui/action.yml; (3) pnpm/action-setup@v6 → @0977fd99725f1db4007ccb2928dbb4e90d06cc86 in .github/actions/setup-js/action.yml; (4) actions/setup-node@v6 → @249970729cb0ef3589644e2896645e5dc5ba9c38 in .github/actions/setup-js/action.yml. Original version tags preserved as inline comments.
+I fixed all three findings.
+
+1. **Unpinned action:** `actions/cache@v6` is now pinned to the commit 55cc8345863c7cc4c66a329aec7e433d2d1c52a9 (looked up for the v6 tag), with `# v6` kept as a comment.
+2. **PATH write:** the 'Add vizb to PATH' step now removes newlines and carriage returns from `$HOME/.local/bin` before writing it to `$GITHUB_PATH`.
+3. **Tag output:** `action/resolve.sh` now removes newlines and carriage returns from the tag before writing it to `$GITHUB_OUTPUT`.
+
+One more change in `resolve.sh`: it no longer reads the version from `GITHUB_ACTION_REF`. That variable names the mirror's ref, not an upstream release, and the tag it produced is used by `install.sh` to download a release from goptics/vizb. On the mirror that download would look for a release upstream never made, so the version is now fixed to the upstream release `v0.22.0`.
 

@@ -174,7 +174,9 @@ runs:
 
     - name: Add vizb to PATH
       shell: bash
-      run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      run: |
+        safe_path=$(printf '%s' "$HOME/.local/bin" | tr -d '\n\r')
+        echo "$safe_path" >> "$GITHUB_PATH"
 
     - name: Run vizb pipeline
       shell: bash

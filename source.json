@@ -4,9 +4,8 @@
   "version": "v0.22.0",
   "commit_sha": "34629aa57a96711e9475c634354539dd9835196a",
   "url": "https://github.com/goptics/vizb",
-  "policy_sha": "d636be7e43ef829af6e853da6b3c7566db9f72fe",
+  "policy_sha": "374911c4be584df24e6da57af2d990570ef0f859",
   "test_policy_sha": "843adf9e4b8f85d0c08b27b9d0b09dd094b54702",
   "test_agent_version": "2",
-  "harden_agent_version": "2",
-  "dependency_fingerprint": "sha256:48049d5b981eefbb06f678bba35559d5f00ba4cf89ad546e02deeabd276a748a"
+  "harden_agent_version": "2"
 }
