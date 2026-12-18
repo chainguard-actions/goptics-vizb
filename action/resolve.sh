@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REF="${GITHUB_ACTION_REF:-v0}"
+# Mirror ref differs from upstream; pin to the upstream release this was built from.
+REF="v0.23.1"
 
 if echo "$REF" | grep -qE '^v[0-9]+$'; then
   PREFIX="${REF#v}"
